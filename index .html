@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#b9dfbd"><title>烏波樂園 Pixel v0.4</title>
+<style>
+:root{--ink:#304b45;--cream:#fff9e9;--green:#6b9c70;--mint:#e2f2dc;--gold:#f4c96b}*{box-sizing:border-box}body{margin:0;background:#e8f3e2;color:var(--ink);font-family:system-ui,'Noto Sans TC',sans-serif}.app{max-width:980px;margin:auto;padding:12px}.top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.top h1{font-size:24px;margin:2px 0}.stats{display:flex;gap:7px;flex-wrap:wrap}.pill{background:#fff;border:2px solid #d6e8d2;border-radius:20px;padding:7px 11px;font-weight:800;font-size:13px}.hint{font-size:12px;color:#60776b;margin:5px 0 10px}.stage{background:#c9e7e8;border:4px solid #fff;border-radius:16px;overflow:hidden;box-shadow:0 5px 0 #b5d1b2;position:relative}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}.btn{border:0;border-radius:12px;padding:11px 6px;background:#fff;color:#36564a;font-weight:800;box-shadow:0 3px 0 #d4e3d0;font-size:13px}.btn.primary{background:#679b72;color:#fff;box-shadow:0 3px 0 #4d7e59}.btn:disabled{opacity:.45}.panel{background:#fffdf5;border:2px solid #e1e9d6;border-radius:15px;padding:12px;margin:10px 0}.panel h2{font-size:16px;margin:0 0 9px}.shop{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.item{display:flex;align-items:center;gap:8px;background:#f2f7ec;border-radius:11px;padding:8px;font-size:12px}.item .ico{font-size:24px}.item button{margin-left:auto;border:0;border-radius:8px;padding:7px;background:#d8ebd3;color:#31563d;font-weight:800}.log{font-size:12px;line-height:1.7;min-height:42px;color:#60766a}.petline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}.petline button{border:0;border-radius:8px;background:#e6f1df;padding:8px;font-weight:700;color:#36564a}.footer{font-size:11px;color:#718477;text-align:center;padding:12px}@media(max-width:480px){.tools{grid-template-columns:repeat(2,1fr)}.top h1{font-size:21px}.shop{grid-template-columns:1fr 1fr}.pill{font-size:12px;padding:6px 8px}}
+</style></head>
+<body><main class="app"><header class="top"><div><h1>🌿 烏波樂園</h1><div class="hint">PIXEL PARK · 斜俯視經營測試版 v0.4</div></div><div class="stats"><span class="pill">🪙 <b id="coins">180</b></span><span class="pill">⭐ 人氣 <b id="fame">0</b></span><span class="pill">📅 第 <b id="day">1</b> 天</span></div></header>
+<div class="hint">操作：點選下方設施購買，再點地圖放置；長按／拖曳已放置設施可移動。可用手指操作。</div>
+<section class="stage"><canvas id="game" width="720" height="500" aria-label="烏波樂園像素地圖"></canvas></section>
+<div class="tools"><button class="btn" onclick="setMode('move')">✋ 移動設施</button><button class="btn" onclick="setMode('decorate')">🌼 裝飾模式</button><button class="btn primary" onclick="openPark()">🎟️ 開始營業</button><button class="btn" onclick="nextDay()">🌙 休息到明天</button></div>
+<section class="panel"><h2>🏗️ 樂園建造商店</h2><div class="shop" id="shop"></div></section>
+<section class="panel"><h2>🩵 照顧兩位小夥伴</h2><div class="petline"><span>🔵 藍烏波　心情 <b id="mood1">80</b></span><button onclick="care(0)">🍎 餵食（5金幣）</button><button onclick="play(0)">🧸 陪玩</button></div><hr style="border:0;border-top:1px dashed #dce7d7"><div class="petline"><span>🟤 泥烏波　心情 <b id="mood2">80</b></span><button onclick="care(1)">🍎 餵食（5金幣）</button><button onclick="play(1)">🧸 陪玩</button></div></section>
+<section class="panel"><h2>📖 樂園日誌</h2><div class="log" id="log">🌱 歡迎來到烏波樂園！先添購設施，打造大家喜歡的地方吧。</div></section><div class="footer">測試原型 v0.4 · 像素角色為暫用繪製素材，正式版將替換成你的烏波原圖動畫。</div></main>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;
+const defs=[['pond','💧','小池塘',55],['cafe','☕','烏波咖啡屋',90],['tree','🌳','像素大樹',25],['bench','🪑','木製長椅',20],['flower','🌼','花圃',15],['tent','⛺','野餐小屋',70]];
+let state=JSON.parse(localStorage.getItem('wooperPixel04')||'null')||{coins:180,fame:0,day:1,opened:false,mood:[80,80],items:[{type:'pond',x:510,y:245},{type:'tree',x:180,y:185},{type:'flower',x:280,y:330},{type:'bench',x:440,y:340}],pets:[{x:330,y:270,phase:0},{x:390,y:290,phase:2}]};
+let mode='move',placing=null,drag=null,tick=0;
+function save(){localStorage.setItem('wooperPixel04',JSON.stringify(state));ui()}
+function ui(){document.getElementById('coins').textContent=state.coins;document.getElementById('fame').textContent=state.fame;document.getElementById('day').textContent=state.day;document.getElementById('mood1').textContent=state.mood[0];document.getElementById('mood2').textContent=state.mood[1]}
+function say(t){document.getElementById('log').textContent=t}
+function setMode(m){mode=m;placing=null;say(m==='move'?'✋ 移動模式：拖曳地圖上的設施。':'🌼 裝飾模式：選擇商店物品後點地圖放置。')}
+function shop(){document.getElementById('shop').innerHTML=defs.map(d=>`<div class="item"><span class="ico">${d[1]}</span><span><b>${d[2]}</b><br>${d[3]} 金幣</span><button onclick="buy('${d[0]}')">購買</button></div>`).join('')}
+function buy(id){let d=defs.find(x=>x[0]===id);if(state.coins<d[3])return say('金幣不足！先讓樂園營業吧。');state.coins-=d[3];placing=id;mode='place';say(`已購買${d[2]}，請在地圖上點一下想放置的位置。`);save()}
+function iso(x,y,z=0){return [360+(x-y)*.72,70+(x+y)*.36-z]}
+function poly(points,fill,stroke='#537b55'){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}
+function diamond(x,y,rx,ry,color){poly([[x,y-ry],[x+rx,y],[x,y+ry],[x-rx,y]],color)}
+function pixelText(t,x,y){ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText(t,x+1,y+1);ctx.fillStyle='#36564a';ctx.fillText(t,x,y)}
+function drawTree(x,y){let [sx,sy]=iso(x,y);diamond(sx,sy+17,25,12,'#8cbd7a');ctx.fillStyle='#8d6847';ctx.fillRect(sx-5,sy-20,10,35);for(let i=0;i<3;i++){ctx.fillStyle=['#57945f','#70aa68','#85bd75'][i];ctx.fillRect(sx-20+i*3,sy-47+i*7,40-i*6,22);ctx.fillStyle='#a2d184';ctx.fillRect(sx-12+i*3,sy-43+i*7,8,5)}}
+function drawBuilding(x,y,type){let [sx,sy]=iso(x,y);diamond(sx,sy+18,44,19,'#8cb777');let w=type==='cafe'?58:46,h=48;ctx.fillStyle='#b87953';ctx.fillRect(sx-w/2,sy-h/2,w,h);ctx.fillStyle='#f4d5a4';ctx.fillRect(sx-w/2+7,sy-h/2+10,w-14,h-10);ctx.fillStyle='#8d5947';ctx.fillRect(sx-7,sy+5,14,23);poly([[sx-w/2-7,sy-h/2+2],[sx,sy-h/2-24],[sx+w/2+7,sy-h/2+2],[sx,sy-h/2+20]],type==='cafe'?'#d97965':'#d5a65e','#805b49');ctx.fillStyle='#fff0c9';ctx.fillRect(sx-12,sy-h/2+8,24,9);pixelText(type==='cafe'?'CAFE':'休憩',sx,sy-h/2+16)}
+function drawItem(it){let [sx,sy]=iso(it.x,it.y);if(it.type==='tree'){drawTree(it.x,it.y);return}if(it.type==='pond'){diamond(sx,sy+8,42,20,'#83cbd1');diamond(sx,sy+3,35,15,'#a8e5e5');ctx.fillStyle='#e5ffff';ctx.fillRect(sx-14,sy-2,12,3)}else if(it.type==='cafe'||it.type==='tent')drawBuilding(it.x,it.y,it.type);else if(it.type==='bench'){diamond(sx,sy+8,27,12,'#8cb777');ctx.fillStyle='#9c6845';ctx.fillRect(sx-20,sy-8,40,8);ctx.fillRect(sx-16,sy,5,12);ctx.fillRect(sx+11,sy,5,12)}else if(it.type==='flower'){diamond(sx,sy+7,25,12,'#8cb777');for(let i=0;i<5;i++){ctx.fillStyle=['#f6d66e','#f7a7b8','#fff1d0'][i%3];ctx.fillRect(sx-14+i*7,sy-7-(i%2)*5,5,5);ctx.fillStyle='#568e55';ctx.fillRect(sx-12+i*7,sy-2,2,8)}}}
+function drawPet(p,i){let [x,y]=iso(p.x,p.y);let bob=Math.sin(tick/15+p.phase)*3;let yy=y-13+bob;ctx.fillStyle='#71917a55';ctx.fillRect(x-14,y+12,28,5);let body=i?'#a97858':'#65b8d0',light=i?'#d3a37d':'#a5e1eb';ctx.fillStyle=body;ctx.fillRect(x-12,yy-2,24,24);ctx.fillRect(x-16,yy+4,32,13);ctx.fillStyle=light;ctx.fillRect(x-8,yy-7,16,9);ctx.fillStyle='#294b53';ctx.fillRect(x-7,yy+4,3,4);ctx.fillRect(x+5,yy+4,3,4);ctx.fillStyle='#fff';ctx.fillRect(x-7,yy+3,1,1);ctx.fillRect(x+5,yy+3,1,1);ctx.fillStyle=body;ctx.fillRect(x-20,yy-7,7,5);ctx.fillRect(x+13,yy-7,7,5);ctx.fillRect(x+9,yy+18,8,5);ctx.fillStyle='#fff';ctx.fillRect(x-18,yy-10,5,3);pixelText(i?'泥烏波':'藍烏波',x,yy-14)}
+function draw(){tick++;ctx.clearRect(0,0,720,500);ctx.fillStyle='#bfe4e5';ctx.fillRect(0,0,720,500); // sky edge
+// isometric grass island
+poly([[360,38],[680,205],[360,440],[40,205]],'#a8cf91','#6f9e70');
+// grass tile pattern
+for(let a=0;a<10;a++)for(let b=0;b<10;b++){let [x,y]=iso(a*55,b*38);ctx.fillStyle=(a+b)%2?'#ffffff12':'#5f985012';ctx.fillRect(x,y,3,2)}
+// winding path
+poly([[105,215],[135,200],[545,365],[520,385]],'#d9c28e','#b69d70');poly([[330,82],[350,72],[390,95],[370,107]],'#d9c28e','#b69d70');
+// pond decorative edge
+ctx.fillStyle='#6a9f70';ctx.fillRect(75,125,4,4);ctx.fillRect(640,300,4,4);
+let sorted=[...state.items].sort((a,b)=>a.x+a.y-(b.x+b.y));sorted.forEach(drawItem);state.pets.forEach(drawPet);
+ctx.fillStyle='#fff';ctx.fillRect(14,14,150,28);ctx.strokeStyle='#719b70';ctx.strokeRect(14,14,150,28);ctx.font='bold 13px monospace';ctx.fillStyle='#36564a';ctx.textAlign='left';ctx.fillText('WOOPER PARK',23,33);
+if(placing){ctx.fillStyle='#fff9';ctx.fillRect(190,14,340,28);ctx.fillStyle='#36564a';ctx.textAlign='center';ctx.fillText('點擊地圖放置設施',360,33)}requestAnimationFrame(draw)}
+function pos(e){let r=c.getBoundingClientRect();return {x:(e.clientX-r.left)*720/r.width,y:(e.clientY-r.top)*500/r.height}}
+function fromScreen(p){let dx=(p.x-360)/.72,dy=(p.y-70)/.36;return {x:Math.max(25,Math.min(650,Math.round((dx+dy)/2/10)*10)),y:Math.max(25,Math.min(650,Math.round((dy-dx)/2/10)*10))}}
+function hit(p){for(let i=state.items.length-1;i>=0;i--){let q=iso(state.items[i].x,state.items[i].y);if(Math.abs(p.x-q[0])<45&&Math.abs(p.y-q[1])<42)return i}return -1}
+c.addEventListener('pointerdown',e=>{let p=pos(e);if(placing){let q=fromScreen(p);state.items.push({type:placing,x:q.x,y:q.y});let d=defs.find(x=>x[0]===placing);say(`✨ ${d[2]}已放置完成！`);placing=null;mode='move';save();return}let i=hit(p);if(i>=0){drag={i,p0:p,old:{x:state.items[i].x,y:state.items[i].y}};c.setPointerCapture(e.pointerId)}});
+c.addEventListener('pointermove',e=>{if(!drag)return;let p=pos(e),q=fromScreen(p);state.items[drag.i].x=q.x;state.items[drag.i].y=q.y});c.addEventListener('pointerup',()=>{if(drag){drag=null;save()}});c.addEventListener('pointercancel',()=>{drag=null});
+function openPark(){if(state.opened)return say('今天已經營業過囉，明天再開門！');let visitors=8+state.items.length*4+Math.floor(state.fame/20);let income=visitors*6;state.coins+=income;state.fame+=visitors;state.opened=true;state.mood=state.mood.map(x=>Math.max(20,x-5));say(`🎉 今日接待 ${visitors} 位訪客，收入 ${income} 金幣！人氣增加 ${visitors}。`);save()}
+function nextDay(){state.day++;state.opened=false;state.mood=state.mood.map(x=>Math.min(100,x+8));say(`🌙 第 ${state.day} 天開始了！兩隻烏波精神飽滿。`);save()}
+function care(i){if(state.coins<5)return say('金幣不足！');state.coins-=5;state.mood[i]=Math.min(100,state.mood[i]+15);say(i?'🍎 泥烏波吃得津津有味！':'🍎 藍烏波吃得津津有味！');save()}
+function play(i){state.mood[i]=Math.min(100,state.mood[i]+10);say(i?'🧸 泥烏波開心地跳了起來！':'🧸 藍烏波開心地跳了起來！');save()}
+shop();ui();draw();
+</script></body></html>
